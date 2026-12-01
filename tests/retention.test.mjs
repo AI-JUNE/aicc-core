@@ -65,6 +65,7 @@ test('정책 검증: 기간·근거·중복·미승인', behavioral, () => {
 test('expiresAt은 기산 시각 + 보존기간', behavioral, () => {
   assert.equal(r.expiresAt('2026-01-01T00:00:00.000Z', 30), '2026-01-31T00:00:00.000Z');
   assert.throws(() => r.expiresAt('언젠가', 30), /해석할 수 없다/);
+  assert.throws(() => r.expiresAt('2026-01-01T00:00:00.000Z', 1e12), /표현 가능한 시각 범위/);
   assert.throws(() => r.expiresAt('2026-01-01T00:00:00.000Z', 0), /유효하지 않다/);
 });
 

@@ -229,7 +229,9 @@ export function expiresAt(createdAt: string, retentionDays: number): string {
   if (!retentionDaysUsable(retentionDays)) {
     throw new Error(`보존기간이 유효하지 않다: ${retentionDays}`);
   }
-  return new Date(t + retentionDays * DAY_MS).toISOString();
+  const at = new Date(t + retentionDays * DAY_MS);
+  if (Number.isNaN(at.getTime())) throw new Error(`보존기간이 표현 가능한 시각 범위를 넘는다: ${retentionDays}`);
+  return at.toISOString();
 }
 
 export type RetentionStatus =

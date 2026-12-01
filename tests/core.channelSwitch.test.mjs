@@ -38,6 +38,11 @@ test('발급 거부 — 능력 미지원·동일채널·비정상 TTL', b, () =>
   assert.throws(() => cs.issueInvite(base({ scope: { tenantId: '' } })), /tenant_id/);
 });
 
+test('발급 거부 — 만료 시각이 표현 범위를 넘는 TTL 은 원인이 보이는 오류다', b, () => {
+  assert.throws(() => cs.issueInvite(base({ ttlMs: 1e18 })), /표현 가능한 시각 범위/);
+  assert.equal(cs.issueInvite(base({ ttlMs: 1000 })).expiresAt, '2026-03-01T00:00:01.000Z');
+});
+
 test('상환 — 만료·채널·테넌트 불일치는 모두 거절', b, () => {
   const inv = cs.issueInvite(base());
   const at = '2026-03-01T00:01:00.000Z';

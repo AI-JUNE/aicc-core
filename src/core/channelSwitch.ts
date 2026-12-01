@@ -87,6 +87,15 @@ function assertIso(label: string, iso: string): number {
   return ms;
 }
 
+/** 만료 시각. 범위를 넘으면 Invalid Date 의 RangeError 대신 원인이 보이는 오류로 던진다. */
+function expiryIso(issuedMs: number, ttlMs: number): string {
+  const at = new Date(issuedMs + ttlMs);
+  if (Number.isNaN(at.getTime())) {
+    throw new Error(`초대 유효기간(ttlMs)이 표현 가능한 시각 범위를 넘는다: ${String(ttlMs)} (설계서 §10.3)`);
+  }
+  return at.toISOString();
+}
+
 /**
  * 초대 발급. 검증에 실패하면 던진다 — "일단 발급하고 나중에 거른다"는 경로를 만들지 않는다.
  * 승계 슬롯은 여기서 마스킹된다. 원문이 초대에 담기는 경로는 없다(§10.3).
@@ -136,7 +145,7 @@ export function issueInvite(p: IssueInviteParams): ChannelInvite {
     reason: p.reason,
     delivery: p.delivery,
     issuedAt: p.issuedAt,
-    expiresAt: new Date(issuedMs + p.ttlMs).toISOString(),
+    expiresAt: expiryIso(issuedMs, p.ttlMs),
     carriedSlots,
     droppedSlotKeys,
     piiMasked: anyMasked,
