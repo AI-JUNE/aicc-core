@@ -391,3 +391,31 @@ test('리허설 복구 대상의 주입 실패는 여전히 던지고 기록을 
   await assert.rejects(() => sink.write(many(3)), /리허설 주입 실패/);
   assert.equal(sink.written.length, 0);
 });
+
+// ── 주입 시계가 읽을 수 없는 값을 줄 때 ─────────────────────────────────────────
+
+test('시계가 NaN·무한대·범위 밖 값을 줘도 스냅샷·복구는 죽지 않고 시각 칸만 비운다', b, async () => {
+  for (const bad of [NaN, Infinity, 8.64e15 + 1]) {
+    const snap = await m.createSnapshot({
+      source: m.createMemoryBackupSource(many(2)), scope: SCOPE, clock: () => bad,
+    });
+    assert.equal(snap.records.length, 2);
+    assert.equal(snap.createdAt, undefined);
+    const sink = m.createMemoryRestoreSink();
+    const res = await m.restoreSnapshot({ snapshot: snap, scope: SCOPE, sink, clock: () => bad });
+    assert.equal(res.ok, true);
+    assert.equal(res.written, 2);
+    assert.equal(res.durationMs, undefined);
+  }
+});
+
+test('시계가 정상이면 createdAt·durationMs 는 그대로 채워진다', b, async () => {
+  const snap = await m.createSnapshot({
+    source: m.createMemoryBackupSource(many(1)), scope: SCOPE, clock: fakeClock(),
+  });
+  assert.equal(typeof snap.createdAt, 'string');
+  const res = await m.restoreSnapshot({
+    snapshot: snap, scope: SCOPE, sink: m.createMemoryRestoreSink(), clock: fakeClock(),
+  });
+  assert.equal(res.durationMs, 5);
+});

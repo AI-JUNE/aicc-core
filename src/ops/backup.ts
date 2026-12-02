@@ -15,6 +15,23 @@ import { maskPii } from '../core/policyGuard.ts';
 import { assertTenantScope, partitionKey, type TenantScope } from '../core/tenancy.ts';
 import type { DataClass } from '../core/retention.ts';
 
+/**
+ * 주입 시계가 NaN·무한대·범위 밖 값을 주면 `toISOString()` 이 RangeError 를 던진다 —
+ * 시각은 부가 정보인데 그 때문에 백업·복구 전체가 죽는다. 읽을 수 없으면 칸을 비운다(§13-3: 만들어 넣지 않음).
+ */
+function isoAt(ms: number | undefined): string | undefined {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return undefined;
+  const d = new Date(ms);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+function elapsedMs(started: number | undefined, clock: (() => number) | undefined): number | undefined {
+  if (started === undefined || clock === undefined) return undefined;
+  const end = clock();
+  if (isoAt(started) === undefined || isoAt(end) === undefined) return undefined;
+  return end - started;
+}
+
 export const SNAPSHOT_FORMAT_VERSION = 1;
 
 export type BackupErrorCode =
@@ -254,7 +271,8 @@ export async function createSnapshot(opts: SnapshotOptions): Promise<Snapshot> {
     checksum: checksumOf(records),
     records,
   };
-  if (opts.clock) snap.createdAt = new Date(opts.clock()).toISOString();
+  const createdAt = isoAt(opts.clock?.());
+  if (createdAt !== undefined) snap.createdAt = createdAt;
   return snap;
 }
 
@@ -445,7 +463,8 @@ export async function restoreSnapshot(opts: RestoreOptions): Promise<RestoreResu
     written,
     failures,
   };
-  if (started !== undefined && opts.clock) result.durationMs = opts.clock() - started;
+  const took = elapsedMs(started, opts.clock);
+  if (took !== undefined) result.durationMs = took;
   return result;
 }
 
@@ -583,8 +602,10 @@ export async function runRecoveryDrill(opts: DrillOptions): Promise<DrillReport>
     issues,
   };
   if (started !== undefined && opts.clock) {
-    report.startedAt = new Date(started).toISOString();
-    report.durationMs = opts.clock() - started;
+    const at = isoAt(started);
+    if (at !== undefined) report.startedAt = at;
+    const took = elapsedMs(started, opts.clock);
+    if (took !== undefined) report.durationMs = took;
   }
   return report;
 }
