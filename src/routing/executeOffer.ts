@@ -414,7 +414,10 @@ export function settleOffer(
   if (!isRoutingInstant(p.nowIso)) {
     issues.push(`시간대가 명시된 ISO-8601 시각이 아니다: ${JSON.stringify(p.nowIso)}`);
   }
-  if (p.candidates !== undefined) issues.push(...candidateIssues(p.candidates));
+  if (p.candidates !== undefined) {
+    // 펼침(`push(...x)`)은 사유가 수십만 건이면 호출 인자 한도로 RangeError 가 난다 — 순회로 담는다.
+    for (const issue of candidateIssues(p.candidates)) issues.push(issue);
+  }
   if (issues.length > 0) return refused(ledger, issues, '오퍼 이벤트를 반영할 수 없다');
 
   const offer = ledger.offers.find((o) => o.offerId === p.offerId);

@@ -435,3 +435,26 @@ test('배정이 끝난 상호작용에는 새 오퍼를 열지 않는다', b, ()
   assert.equal(again.code, 'refused');
   assert.ok(again.issues.some((i) => i.includes('배정')));
 });
+
+// ── 경계: 후보 목록이 매우 커도 거절 사유 취합이 호출 인자 한도로 죽지 않는다(§13-3) ──
+
+test('빈 후보가 수십만 건이어도 settleOffer 는 RangeError 없이 거절한다', b, () => {
+  const o = open(m.emptyOfferLedger());
+  const bad = new Array(300_000).fill('');
+  const r = settle(o.ledger, { event: 'decline', candidates: bad });
+  assert.equal(r.code, 'refused');
+  assert.ok(r.issues.length > 0);
+  assert.equal(r.ledger.offers[0].state, 'offered');
+});
+
+test('빈 후보가 수십만 건이어도 openOffer 는 RangeError 없이 거절한다', b, () => {
+  const r = open(m.emptyOfferLedger(), { candidates: new Array(300_000).fill('') });
+  assert.equal(r.code, 'refused');
+  assert.equal(r.ledger.offers.length, 0);
+});
+
+test('정상 후보 목록은 settleOffer 로 여전히 이어진다 (회귀)', b, () => {
+  const o = open(m.emptyOfferLedger());
+  const r = settle(o.ledger, { candidates: ['agent_lee'], nextOfferId: 'o2' });
+  assert.equal(r.code, 'offered');
+});
