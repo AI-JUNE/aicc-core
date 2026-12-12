@@ -50,6 +50,20 @@ const stmt = (over = {}) =>
 
 const params = (events, over = {}) => ({ projection: project(events), granularity: 'month', rounding: ROUNDING, ...over });
 
+test('§11.2·§13-3 표현 범위를 넘는 기간 경계는 RangeError 가 아니라 범위 검사 생략이다', b, () => {
+  // Date 가 표현하는 최솟값 — toMs - 1 은 범위 밖이라 toISOString 이 RangeError 를 던졌다.
+  const MIN = '-271821-04-20T00:00:00.000Z';
+  const edge = { ...project(call('i1')), period: { fromIso: MIN, toIso: MIN } };
+  let r;
+  assert.doesNotThrow(() => {
+    r = run.runReconciliation({ projection: edge, granularity: 'month', rounding: ROUNDING, tolerance: TOL, statements: [stmt()] });
+  });
+  assert.equal(r.refusalsKo.some((x) => /투영 기간\(/.test(x)), false);
+  // 정상 경로는 그대로다 — 기간 밖 명세는 여전히 거절된다.
+  const ok = run.runReconciliation({ ...params(call('i1')), tolerance: TOL, statements: [stmt({ bucket: '2026-09' })] });
+  assert.equal(ok.status, 'refused');
+});
+
 // ── 1) 집계가 실제로 나온다 ───────────────────────────────────────────────────
 
 test('기간 투영 → 과금 수량이 산출된다 — 종전에는 이 셋을 꿰는 코드가 0줄이었다(§11.2)', b, () => {

@@ -135,10 +135,16 @@ function periodBucketRange(
   const toMs = Date.parse(p.period.toIso);
   if (Number.isNaN(fromMs) || Number.isNaN(toMs)) return undefined;
   // 반개구간이므로 마지막으로 포함되는 시점은 to - 1ms 다.
-  return {
-    lo: bucketKey(new Date(fromMs).toISOString(), g),
-    hi: bucketKey(new Date(toMs - 1).toISOString(), g),
-  };
+  // 표현 범위(±8.64e15ms)의 끝이나 연도 4자리를 넘는 값은 `toISOString` 이 RangeError 를 던지거나
+  // `+010000-…` 꼴이 되어 버킷 모양이 아니다 — 범위 검사만 생략하고(조용히 막지도 터지지도 않게) 넘어간다.
+  try {
+    const lo = bucketKey(new Date(fromMs).toISOString(), g);
+    const hi = bucketKey(new Date(toMs - 1).toISOString(), g);
+    if (!bucketShapeOk(lo, g) || !bucketShapeOk(hi, g)) return undefined;
+    return { lo, hi };
+  } catch {
+    return undefined;
+  }
 }
 
 /** 투영·설정에서 공통으로 모으는 거절 사유. 집계와 대사가 같은 규칙을 쓴다(§2). */
