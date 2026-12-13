@@ -193,7 +193,8 @@ export function evaluateCoverage(
     .filter((m) => typeof thresholds[m] === 'number' && Number.isFinite(thresholds[m] as number));
 
   if (run.issuesKo.length > 0) {
-    reasonsKo.push(...run.issuesKo);
+    // 펼침(`push(...x)`)은 사유가 수십만 건이면 호출 인자 한도로 RangeError 가 난다 — 순회로 담는다.
+    for (const issue of run.issuesKo) reasonsKo.push(issue);
     reasonsKo.push('실행이 성립하지 않았으므로 이 수치를 근거로 쓰지 않습니다(§13-3).');
     return { verdict: 'failed', exitCode: COVERAGE_EXIT_CODE.failed, report, thresholds, shortfalls: [], reasonsKo };
   }

@@ -209,3 +209,16 @@ test('JSON 출력: 분모 0은 null 이고 등급·점수를 만들지 않는다
   assert.deepEqual(j.thresholds, { lines: 50 });
   assert.ok(!('score' in j) && !('grade' in j));
 });
+
+test('실패: 실행 실패 사유가 수십만 건이어도 RangeError 없이 전부 사유로 남는다', () => {
+  const issuesKo = Array.from({ length: 300000 }, (_, i) => `실패 ${i}`);
+  const ev = evaluateCoverage(measured(), { lines: 75 }, { issuesKo });
+  assert.equal(ev.verdict, 'failed');
+  assert.ok(ev.reasonsKo.length >= 300000);
+  assert.ok(ev.reasonsKo.includes('실패 299999'));
+});
+
+test('경계: 실행 사실이 비어 있으면 사유 취합 경로를 타지 않는다', () => {
+  const ev = evaluateCoverage(measured(), {}, { issuesKo: [] });
+  assert.equal(ev.verdict, 'measured');
+});
