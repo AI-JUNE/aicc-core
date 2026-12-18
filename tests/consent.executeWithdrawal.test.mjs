@@ -364,3 +364,17 @@ test('계약 버전과 라우트 id 가 노출된다', b, () => {
   assert.equal(typeof W.WITHDRAWAL_CONTRACT_VERSION, 'number');
   assert.equal(W.CONSENT_ROUTE_ID, 'settings.consent');
 });
+
+test('실패: 정책 오류가 수십만 건이어도 RangeError 없이 거절 사유로 돌려준다(§13-3)', b, () => {
+  const store = EC.createMemoryConsentStore([granted('personal_data_collection')]);
+  const requirements = Array.from({ length: 300000 }, () => ({ purpose: 'marketing', required: false }));
+  const r = run(store, {}, policy({ requirements }));
+  assert.equal(r.status, 'refused');
+  assert.ok(r.issues.length >= 299999);
+  assert.equal(store.list(SUBJ).length, 1);
+});
+
+test('경계: 정책 오류가 없으면 거절 사유 취합 경로를 타지 않는다', b, () => {
+  const store = EC.createMemoryConsentStore([granted('personal_data_collection')]);
+  assert.notEqual(run(store, {}, policy()).status, 'refused');
+});

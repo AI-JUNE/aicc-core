@@ -248,7 +248,8 @@ export function executeWithdrawal(
   // 없다) 판정을 늘릴 이유도 없다. 변이 검증으로 중복임을 확인했다(빼도 실패 0건).
   const policyIssues = validateConsentPolicy(policy);
   if (!consentPolicyOk(policyIssues)) {
-    issues.push(...policyIssues.filter((i) => i.severity === 'error').map((i) => i.messageKo));
+    // 펼침(`push(...x)`)은 정책 오류가 수십만 건이면 호출 인자 한도로 RangeError 가 난다 — 순회로 담는다.
+    for (const i of policyIssues) if (i.severity === 'error') issues.push(i.messageKo);
   }
   if (issues.length > 0) {
     // 형태·설정 오류는 기록하지 않는다 — 처리가 일어나지 않았고, 남기면 조사에서 잡음이 된다.
