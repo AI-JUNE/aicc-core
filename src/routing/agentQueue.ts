@@ -99,7 +99,8 @@ export function validateRoutingConfig(cfg: RoutingConfig): string[] {
     if (q.maxWaiting !== undefined && (!Number.isInteger(q.maxWaiting) || q.maxWaiting < 0)) {
       errors.push(`큐 ${q.id}의 maxWaiting은 0 이상의 정수여야 한다`);
     }
-    if (q.hours) errors.push(...validateBusinessHours(q.id, q.hours));
+    // 펼침(`push(...x)`)은 휴무일 오류가 수십만 건이면 호출 인자 한도로 RangeError 가 난다 — 순회로 담는다.
+    if (q.hours) for (const e of validateBusinessHours(q.id, q.hours)) errors.push(e);
   }
 
   if (!byId.has(cfg.defaultQueueId)) {

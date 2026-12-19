@@ -199,3 +199,18 @@ test('닿을 수 있는 큐 — 미참조 큐는 세지 않고, 순환·미정�
     ['q_general'],
   );
 });
+
+test('휴무일 형식 오류가 수십만 건이어도 설정 검증이 RangeError 로 죽지 않고 전부 보고한다 (§2·§13-3)', b, () => {
+  const holidays = Array.from({ length: 300000 }, (_, i) => `bad-${i}`);
+  const errs = rt.validateRoutingConfig(cfg({
+    queues: [q('q_general', { hours: { ...HOURS, holidays } })], rules: [],
+  }));
+  assert.equal(errs.filter((e) => e.includes('휴무일 형식 오류')).length, 300000);
+});
+
+test('휴무일이 정상이면 설정 검증 오류가 없다 (정상 경로)', b, () => {
+  const errs = rt.validateRoutingConfig(cfg({
+    queues: [q('q_general', { hours: { ...HOURS, holidays: ['2026-12-25'] } })], rules: [],
+  }));
+  assert.deepEqual(errs, []);
+});
